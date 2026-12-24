@@ -1,6 +1,6 @@
 [project]
 name = "supportfunctions"
-version = "0.1.40"
+version = "0.1.41"
 description = "Shared utility functions for internal projects"
 authors = [
     { name = "Jeroen Vester", email = "jevester.work@gmail.com" }
@@ -13,7 +13,8 @@ dependencies = [
     "numpy>=1.24",
     "PyYAML>=6.0",
     "azure-identity>=1.15",
-    "azure-keyvault-secrets>=4.7"
+    "azure-keyvault-secrets>=4.7",
+    "cryptography>=41"
 ]
 
 # Build system (verplicht)
