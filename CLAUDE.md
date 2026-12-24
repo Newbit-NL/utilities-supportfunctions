@@ -10,9 +10,11 @@ connections for ETL-style workloads: opening connections with retry, bulk upsert
 DataFrames, and declarative database/table creation from YAML config. It also has a small Azure Key
 Vault / local-file secrets helper.
 
-All source lives in a single module: [src/supportfunctions/support_functions.py](src/supportfunctions/support_functions.py).
+Almost all source lives in [src/supportfunctions/support_functions.py](src/supportfunctions/support_functions.py);
+the encryption of stored credentials is in [src/supportfunctions/credential_crypto.py](src/supportfunctions/credential_crypto.py).
 Public API is re-exported from [src/supportfunctions/__init__.py](src/supportfunctions/__init__.py):
-`sqlConnection` (SQL Server / pyodbc), `postgresConnection` (Postgres / psycopg2), `secrets`.
+`sqlConnection` (SQL Server / pyodbc), `postgresConnection` (Postgres / psycopg2), `secrets`, `print2`,
+`credentialCrypto` / `CredentialCryptoError`.
 
 ## Versioning — required on every change
 
@@ -24,10 +26,11 @@ the same change, not as an afterthought.
 
 ## Commands
 
-There is no build step, linter, or test suite configured in this repo (no `tests/`, no lint config). To
-sanity-check a change without a full install:
+There is no build step or linter. Only `credential_crypto.py` has tests. To sanity-check a change without a
+full install:
 
 ```bash
+python -m unittest discover tests
 python -m py_compile src/supportfunctions/support_functions.py
 python -c "import sys; sys.path.insert(0, 'src'); import supportfunctions"
 ```
@@ -75,6 +78,10 @@ pip install -e /path/to/utilities-supportfunctions
 - **`secrets`**: reads/writes secrets either from Azure Key Vault (`local=False`) or a local
   `credentials.yaml` file (`local=True`), with an optional name `prefix`. Used so the same calling code
   works against a local dev credentials file and a deployed Key Vault.
+- **`credentialCrypto`**: encrypts credentials before they go into a database (Fernet, key from `secrets`). The
+  Mainplace repos (app, datacraft, oauth, sst) read each other's values from one database, so the stored format
+  (`enc:v1:<key id>:<token>`) and the contexts are a contract: never change `v1`, add a `v2` next to it. Losing
+  the key means every customer has to reconnect. It never falls back to plaintext on write.
 - Identifiers (table/schema/column names) are always quoted via `_quoteIdent` before being interpolated
   into SQL strings (`[...]` for SQL Server, `"..."` for Postgres) — column/table names come from config,
   not user input, but this also protects against reserved-word collisions and casing issues.
